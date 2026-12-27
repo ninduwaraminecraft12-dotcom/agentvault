@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgentVault — Cross-Agent Shared Memory &amp; Handoff Hub</title>
+  <style>
+    :root {
+      --bg: #090b10;
+      --surface: #11151f;
+      --surface-elevated: #171c29;
+      --border: #232a3d;
+      --border-bright: #34405c;
+      --text: #e6edf7;
+      --text-muted: #8e9ab5;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --cyan: #06b6d4;
+      --purple: #a855f7;
+      --mono: "JetBrains Mono", "Cascadia Code", "Fira Code", Consolas, monospace;
+      --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(17, 21, 31, 0.88);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .nav-wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0.9rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent), var(--cyan));
+      display: grid;
+      place-items: center;
+      font-family: var(--mono);
+      font-weight: 800;
+      color: #fff;
+      font-size: 0.95rem;
+      box-shadow: 0 0 20px rgba(99, 102, 241, 0.35);
+    }
+    .brand h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .brand .subtitle {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+    .digest-pill {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      padding: 0.32rem 0.65rem;
+      border-radius: 999px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      color: var(--cyan);
+    }
+    button {
+      cursor: pointer;
+      font-family: var(--sans);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.45rem 0.85rem;
+      border-radius: 7px;
+      border: 1px solid var(--border-bright);
+      background: var(--surface-elevated);
+      color: var(--text);
+      transition: all 0.15s ease;
+    }
+    button:hover { border-color: var(--accent-hover); background: #1e2536; }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.primary:hover { background: var(--accent-hover); }
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 1.5rem;
+      display: grid;
+      gap: 1.5rem;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 1rem;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 1rem 1.15rem;
+    }
+    .stat-label {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+    .stat-value {
+      font-size: 1.65rem;
+      font-weight: 700;
+      margin-top: 0.25rem;
+      font-family: var(--mono);
+    }
+    .stat-note {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 0.2rem;
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 1.5rem;
+    }
+    @media (max-width: 960px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .panel-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .handoff-box {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-bright);
+      border-left: 3px solid var(--cyan);
+      border-radius: 9px;
+      padding: 1rem;
+      display: grid;
+      gap: 0.65rem;
+    }
+    .route-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--cyan);
+    }
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    .chip {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      padding: 0.16rem 0.5rem;
+      border-radius: 5px;
+      background: rgba(99, 102, 241, 0.14);
+      border: 1px solid rgba(99, 102, 241, 0.32);
+      color: #c7d2fe;
+    }
+    .chip.file {
+      background: rgba(6, 182, 212, 0.12);
+      border-color: rgba(6, 182, 212, 0.3);
+      color: #a5f3fc;
+    }
+    .chip.blocker {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fecaca;
+    }
+    .controls-row {
+      display: flex;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    input[type="text"], textarea, select {
+      background: var(--bg);
+      border: 1px solid var(--border-bright);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 0.5rem 0.75rem;
+      font-family: var(--sans);
+      font-size: 0.85rem;
+      width: 100%;
+    }
+    input[type="text"]:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--accent-hover);
+    }
+    .budget-bar {
+      height: 8px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .budget-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--green), var(--accent));
+      width: 0%;
+      transition: width 0.2s ease;
+    }
+    pre.code-out {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: #cbd5e1;
+      overflow-x: auto;
+      max-height: 270px;
+      white-space: pre-wrap;
+    }
+    .filter-pills {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+    .pill {
+      font-size: 0.75rem;
+      padding: 0.28rem 0.65rem;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+    .pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .entries-list {
+      display: grid;
+      gap: 0.75rem;
+      max-height: 540px;
+      overflow-y: auto;
+      padding-right: 0.25rem;
+    }
+    .entry-card {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 0.9rem 1rem;
+      display: grid;
+      gap: 0.45rem;
+    }
+    .entry-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .kind-badge {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 0.15rem 0.48rem;
+      border-radius: 4px;
+    }
+    .kind-rule { background: rgba(99, 102, 241, 0.2); color: #a5b4fc; }
+    .kind-pitfall { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .kind-decision { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .kind-task { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .kind-handoff { background: rgba(6, 182, 212, 0.2); color: #67e8f9; }
+    .entry-title { font-weight: 600; font-size: 0.92rem; }
+    .entry-body { font-size: 0.83rem; color: #cbd5e1; }
+    .entry-meta {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 12, 0.75);
+      display: none;
+      place-items: center;
+      z-index: 50;
+      padding: 1rem;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border-bright);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 540px;
+      padding: 1.35rem;
+      display: grid;
+      gap: 0.85rem;
+    }
+    .form-field { display: grid; gap: 0.3rem; }
+    .form-field label { font-size: 0.78rem; color: var(--text-muted); font-weight: 600; }
+    .toast {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      background: var(--surface-elevated);
+      border: 1px solid var(--green);
+      color: var(--text);
+      padding: 0.65rem 1rem;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      display: none;
+      z-index: 60;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-wrap">
+      <div class="brand">
+        <div class="logo">AV</div>
+        <div>
+          <h1 id="projectTitle">AgentVault</h1>
+          <div class="subtitle">Cross-Agent Shared Memory, BM25 Recall &amp; Session Handoff Hub</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="digest-pill" id="digestBadge">sha256: loading...</span>
+        <button onclick="openModal('rememberModal')">+ Remember</button>
+        <button onclick="openModal('handoffModal')">+ Handoff</button>
+        <button class="primary" onclick="triggerSync()">Sync AGENTS.md / CLAUDE.md</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Active Memories</div>
+        <div class="stat-value" id="statActive">0</div>
+        <div class="stat-note" id="statTotalNote">0 total entries</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Memory Token Footprint</div>
+        <div class="stat-value" id="statTokens">0</div>
+        <div class="stat-note">Estimated BPE tokens across vault</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Contributing Agents</div>
+        <div class="stat-value" id="statAgents">0</div>
+        <div class="stat-note" id="statAgentNames">No agents yet</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Rules &amp; Pitfalls</div>
+        <div class="stat-value" id="statGuardrails">0</div>
+        <div class="stat-note" id="statGuardrailBreakdown">0 rules · 0 pitfalls</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Latest Cross-Agent Relay Checkpoint</div>
+        <span class="entry-meta" id="handoffTimestamp"></span>
+      </div>
+      <div id="handoffContainer" class="handoff-box">
+        <div style="color: var(--text-muted); font-size: 0.86rem;">
+          No active session handoff recorded yet. Click <strong>+ Handoff</strong> or invoke MCP <code>vault_handoff</code>.
+        </div>
+      </div>
+    </section>
+
+    <div class="two-col">
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Content-Addressed Memory Ledger</div>
+          <div class="filter-pills" id="kindFilters">
+            <button class="pill active" data-kind="all" onclick="setKindFilter('all')">All</button>
+            <button class="pill" data-kind="rule" onclick="setKindFilter('rule')">Rules</button>
+            <button class="pill" data-kind="pitfall" onclick="setKindFilter('pitfall')">Pitfalls</button>
+            <button class="pill" data-kind="decision" onclick="setKindFilter('decision')">Decisions</button>
+            <button class="pill" data-kind="task" onclick="setKindFilter('task')">Tasks</button>
+            <button class="pill" data-kind="handoff" onclick="setKindFilter('handoff')">Handoffs</button>
+          </div>
+        </div>
+        <div id="entriesList" class="entries-list"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title">BM25 Token-Budgeted Recall Simulator</div>
+          <span class="entry-meta" id="budgetReadout">0 / 800 tokens</span>
+        </div>
+        <div class="controls-row">
+          <input type="text" id="recallQueryInput" placeholder="Query keywords, symbol names, or file paths (leave empty for startup briefing)..." oninput="scheduleRecall()" />
+        </div>
+        <div class="controls-row" style="justify-content: space-between;">
+          <label style="font-size: 0.78rem; color: var(--text-muted);">
+            Strict Token Budget: <strong id="budgetSliderLabel" style="color: var(--text);">800</strong> tokens
+          </label>
+          <input type="range" id="budgetSlider" min="80" max="2400" step="40" value="800" style="width: 200px;" oninput="onBudgetSlide()" />
+        </div>
+        <div class="budget-bar"><div class="budget-fill" id="budgetFill"></div></div>
+        <div class="entry-meta" id="recallStatsLine">Ready</div>
+        <pre class="code-out" id="recallOutput">Loading recall preview...</pre>
+      </section>
+    </div>
+  </main>
+
+  <!-- Remember Modal -->
+  <div class="modal-backdrop" id="rememberModal">
+    <div class="modal">
+      <h3>Record Shared Memory</h3>
+      <div class="form-field">
+        <label>Kind</label>
+        <select id="remKind">
+          <option value="decision">Decision (Architectural ADR)</option>
+          <option value="pitfall">Pitfall (Trap / Dead-End Warning)</option>
+          <option value="rule">Rule (Mandatory Invariant)</option>
+          <option value="task">Task (Open Work Item)</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label>Author Agent</label>
+        <input type="text" id="remAgent" value="antigravity" />
+      </div>
+      <div class="form-field">
+        <label>Title</label>
+        <input type="text" id="remTitle" placeholder="Short, specific headline" />
+      </div>
+      <div class="form-field">
+        <label>Details</label>
+        <textarea id="remBody" rows="3" placeholder="Concrete instruction or finding"></textarea>
+      </div>
+      <div class="form-field">
+        <label>Rationale / Root Cause (optional)</label>
+        <input type="text" id="remRationale" placeholder="Why this choice or pitfall matters" />
+      </div>
+      <div class="form-field">
+        <label>Files &amp; Tags (comma-separated, optional)</label>
+        <input type="text" id="remFiles" placeholder="src/auth.rs, crates/core/lib.rs" />
+        <input type="text" id="remTags" placeholder="security, wasm, windows" style="margin-top:0.35rem;" />
+      </div>
+      <div class="controls-row" style="justify-content: flex-end;">
+        <button onclick="closeModal('rememberModal')">Cancel</button>
+        <button class="primary" onclick="submitRemember()">Save Memory</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Handoff Modal -->
+  <div class="modal-backdrop" id="handoffModal">
+    <div class="modal">
+      <h3>Record Cross-Agent Session Handoff</h3>
+      <div class="form-field">
+        <label>From Agent</label>
+        <input type="text" id="hoFrom" value="claude-code" />
+      </div>
+      <div class="form-field">
+        <label>Target Agent (optional)</label>
+        <input type="text" id="hoTo" placeholder="antigravity, cursor, codex..." />
+      </div>
+      <div class="form-field">
+        <label>Session Summary</label>
+        <textarea id="hoSummary" rows="3" placeholder="What was completed and current workspace state"></textarea>
+      </div>
+      <div class="form-field">
+        <label>Touched Files (comma-separated)</label>
+        <input type="text" id="hoFiles" placeholder="crates/agentvault-core/src/bm25.rs" />
+      </div>
+      <div class="form-field">
+        <label>Active Blockers (one per line)</label>
+        <textarea id="hoBlockers" rows="2" placeholder="Any unresolved traps or blockers"></textarea>
+      </div>
+      <div class="form-field">
+        <label>Next Actions (one per line)</label>
+        <textarea id="hoNext" rows="2" placeholder="Concrete next steps for incoming agent"></textarea>
+      </div>
+      <div class="controls-row" style="justify-content: flex-end;">
+        <button onclick="closeModal('handoffModal')">Cancel</button>
+        <button class="primary" onclick="submitHandoff()">Save &amp; Sync Handoff</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let vaultData = { project_name: 'agentvault', entries: [] };
+    let currentKind = 'all';
+    let recallTimer = null;
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      setTimeout(() => { el.style.display = 'none'; }, 3000);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function setKindFilter(kind) {
+      currentKind = kind;
+      document.querySelectorAll('#kindFilters .pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.kind === kind);
+      });
+      renderEntries();
+    }
+
+    function escapeHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function loadDashboard() {
+      try {
+        const [vaultRes, statusRes] = await Promise.all([
+          fetch('/api/vault'),
+          fetch('/api/status')
+        ]);
+        if (!vaultRes.ok || !statusRes.ok) throw new Error('API unavailable');
+        vaultData = await vaultRes.json();
+        const stats = await statusRes.json();
+        renderStats(stats);
+        renderHandoff(stats.latest_handoff);
+        renderEntries();
+        runRecall();
+      } catch (_err) {
+        document.getElementById('recallOutput').textContent =
+          'Start the local dashboard server with `agentvault serve` (or `node bin/agentvault.mjs serve`) to connect live repository state.';
+      }
+    }
+
+    function renderStats(stats) {
+      document.getElementById('projectTitle').textContent = `AgentVault · ${stats.project_name}`;
+      document.getElementById('digestBadge').textContent = `sha256: ${(stats.vault_digest || '').slice(0, 12)}`;
+      document.getElementById('statActive').textContent = stats.active_entries;
+      document.getElementById('statTotalNote').textContent = `${stats.total_entries} total (${stats.completed_entries} completed)`;
+      document.getElementById('statTokens').textContent = stats.total_active_tokens;
+
+      const agents = Object.keys(stats.counts_by_agent || {});
+      document.getElementById('statAgents').textContent = agents.length;
+      document.getElementById('statAgentNames').textContent = agents.length ? agents.join(', ') : 'No agents yet';
+
+      const rules = (stats.counts_by_kind && stats.counts_by_kind.rule) || 0;
+      const pitfalls = (stats.counts_by_kind && stats.counts_by_kind.pitfall) || 0;
+      document.getElementById('statGuardrails').textContent = rules + pitfalls;
+      document.getElementById('statGuardrailBreakdown').textContent = `${rules} rules · ${pitfalls} pitfalls`;
+    }
+
+    function renderHandoff(h) {
+      const box = document.getElementById('handoffContainer');
+      const ts = document.getElementById('handoffTimestamp');
+      if (!h) {
+        ts.textContent = '';
+        box.innerHTML = '<div style="color: var(--text-muted); font-size: 0.86rem;">No active session handoff recorded yet.</div>';
+        return;
+      }
+      ts.textContent = `${h.id} · ${h.updated_at}`;
+      const route = h.target_agent ? `${escapeHtml(h.author_agent)} &rarr; ${escapeHtml(h.target_agent)}` : `${escapeHtml(h.author_agent)} &rarr; any-agent`;
+      const filesHtml = (h.files || []).map(f => `<span class="chip file">${escapeHtml(f)}</span>`).join('');
+      const blockersHtml = (h.blockers || []).map(b => `<span class="chip blocker">&#9888; ${escapeHtml(b)}</span>`).join('');
+      const nextHtml = (h.next_actions || []).map(n => `<li style="margin-left:1.1rem;font-size:0.83rem;">${escapeHtml(n)}</li>`).join('');
+
+      box.innerHTML = `
+        <div class="route-badge">${route}</div>
+        <div style="font-size:0.9rem;">${escapeHtml(h.body)}</div>
+        ${filesHtml ? `<div class="tag-list">${filesHtml}</div>` : ''}
+        ${blockersHtml ? `<div class="tag-list">${blockersHtml}</div>` : ''}
+        ${nextHtml ? `<div><div style="font-size:0.76rem;color:var(--text-muted);margin-bottom:0.2rem;">Next Actions:</div><ul>${nextHtml}</ul></div>` : ''}
+      `;
+    }
+
+    function renderEntries() {
+      const list = document.getElementById('entriesList');
+      const items = (vaultData.entries || [])
+        .filter(e => currentKind === 'all' || e.kind === currentKind)
+        .slice()
+        .reverse();
+      if (!items.length) {
+        list.innerHTML = '<div style="color:var(--text-muted);font-size:0.85rem;">No entries match this filter.</div>';
+        return;
+      }
+      list.innerHTML = items.map(e => {
+        const files = (e.files || []).map(f => `<span class="chip file">${escapeHtml(f)}</span>`).join('');
+        const tags = (e.tags || []).map(t => `<span class="chip">#${escapeHtml(t)}</span>`).join('');
+        return `
+          <div class="entry-card">
+            <div class="entry-top">
+              <div style="display:flex;align-items:center;gap:0.5rem;">
+                <span class="kind-badge kind-${escapeHtml(e.kind)}">${escapeHtml(e.kind)}</span>
+                <span class="entry-title">${escapeHtml(e.title)}</span>
+              </div>
+              <span class="entry-meta">${escapeHtml(e.id)}</span>
+            </div>
+            ${e.body && e.body !== e.title ? `<div class="entry-body">${escapeHtml(e.body)}</div>` : ''}
+            ${e.rationale ? `<div class="entry-body" style="color:var(--text-muted);"><em>Rationale:</em> ${escapeHtml(e.rationale)}</div>` : ''}
+            ${(files || tags) ? `<div class="tag-list">${files}${tags}</div>` : ''}
+            <div class="entry-meta">
+              <span>by ${escapeHtml(e.author_agent)}</span>
+              <span>~${e.estimated_tokens} tok</span>
+              <span>sha256:${escapeHtml((e.sha256 || '').slice(0, 10))}</span>
+              <span>${escapeHtml(e.status)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function onBudgetSlide() {
+      document.getElementById('budgetSliderLabel').textContent = document.getElementById('budgetSlider').value;
+      scheduleRecall();
+    }
+
+    function scheduleRecall() {
+      clearTimeout(recallTimer);
+      recallTimer = setTimeout(runRecall, 120);
+    }
+
+    async function runRecall() {
+      const q = document.getElementById('recallQueryInput').value;
+      const budget = Number(document.getElementById('budgetSlider').value) || 800;
+      try {
+        const res = await fetch(`/api/recall?q=${encodeURIComponent(q)}&budget=${budget}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const pct = Math.min(100, Math.round((data.used_tokens / Math.max(1, data.budget_tokens)) * 100));
+        document.getElementById('budgetFill').style.width = `${pct}%`;
+        document.getElementById('budgetReadout').textContent = `${data.used_tokens} / ${data.budget_tokens} tokens (${pct}%)`;
+        document.getElementById('recallStatsLine').textContent =
+          `${data.hits.length} packed · ${data.omitted_due_to_budget} omitted by budget · ${data.matched_candidates}/${data.total_candidates} candidates matched`;
+        document.getElementById('recallOutput').textContent =
+          data.rendered_context || '(No memories fit within current query/budget)';
+      } catch (_e) {}
+    }
+
+    async function submitRemember() {
+      const payload = {
+        kind: document.getElementById('remKind').value,
+        author_agent: document.getElementById('remAgent').value,
+        title: document.getElementById('remTitle').value,
+        body: document.getElementById('remBody').value,
+        rationale: document.getElementById('remRationale').value || null,
+        files: document.getElementById('remFiles').value.split(',').map(s => s.trim()).filter(Boolean),
+        tags: document.getElementById('remTags').value.split(',').map(s => s.trim()).filter(Boolean)
+      };
+      const res = await fetch('/api/remember', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        closeModal('rememberModal');
+        document.getElementById('remTitle').value = '';
+        document.getElementById('remBody').value = '';
+        document.getElementById('remRationale').value = '';
+        showToast('Memory recorded to .agentvault/vault.json');
+        loadDashboard();
+      }
+    }
+
+    async function submitHandoff() {
+      const payload = {
+        author_agent: document.getElementById('hoFrom').value,
+        target_agent: document.getElementById('hoTo').value || null,
+        summary: document.getElementById('hoSummary').value,
+        touched_files: document.getElementById('hoFiles').value.split(',').map(s => s.trim()).filter(Boolean),
+        blockers: document.getElementById('hoBlockers').value.split('\n').map(s => s.trim()).filter(Boolean),
+        next_actions: document.getElementById('hoNext').value.split('\n').map(s => s.trim()).filter(Boolean)
+      };
+      const res = await fetch('/api/handoff', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        closeModal('handoffModal');
+        document.getElementById('hoSummary').value = '';
+        showToast('Handoff recorded & instruction files synced');
+        loadDashboard();
+      }
+    }
+
+    async function triggerSync() {
+      const res = await fetch('/api/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      if (res.ok) {
+        const out = await res.json();
+        showToast(`Synced: ${(out.files || []).join(', ')}`);
+      }
+    }
+
+    loadDashboard();
+  </script>
+</body>
+</html>

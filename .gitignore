@@ -1,0 +1,14 @@
+# Rust build artifacts
+/target
+/out
+
+# Local test / scratch vaults
+/.agentvault
+/node_modules
+*.tmp
+.DS_Store
+Thumbs.db
+
+# Explicitly track the compiled zero-import WebAssembly core
+!/wasm/
+!/wasm/agentvault.wasm

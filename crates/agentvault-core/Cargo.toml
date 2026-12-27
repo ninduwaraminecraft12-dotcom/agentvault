@@ -1,0 +1,10 @@
+[package]
+name = "agentvault-core"
+description = "Zero-dependency cross-agent shared memory, BM25 token-budgeted recall, instruction sync, and MCP engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]

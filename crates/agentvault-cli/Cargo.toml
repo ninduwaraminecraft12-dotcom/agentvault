@@ -1,0 +1,15 @@
+[package]
+name = "agentvault-cli"
+description = "Native CLI, HTTP dashboard server, and stdio MCP server for AgentVault"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "agentvault"
+path = "src/main.rs"
+
+[dependencies]
+agentvault-core = { path = "../agentvault-core" }

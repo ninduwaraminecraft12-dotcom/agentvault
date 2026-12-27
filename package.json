@@ -1,0 +1,46 @@
+{
+  "name": "agentvault",
+  "version": "0.1.0",
+  "description": "Cross-agent shared memory, BM25 token-budgeted recall, universal instruction sync (AGENTS.md / CLAUDE.md / .cursorrules), and MCP handoff server powered by zero-dependency Rust + WebAssembly.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./js/index.mjs",
+  "exports": {
+    ".": "./js/index.mjs"
+  },
+  "bin": {
+    "agentvault": "./bin/agentvault.mjs",
+    "agentvault-mcp": "./bin/agentvault-mcp.mjs"
+  },
+  "files": [
+    "wasm/agentvault.wasm",
+    "js/index.mjs",
+    "bin/agentvault.mjs",
+    "bin/agentvault-mcp.mjs",
+    "web/index.html",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node js/e2e_verify.mjs",
+    "mcp": "node bin/agentvault-mcp.mjs",
+    "serve": "node bin/agentvault.mjs serve"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "agents-md",
+    "claude-code",
+    "cursorrules",
+    "antigravity",
+    "codex",
+    "agent-memory",
+    "handoff",
+    "bm25",
+    "rust",
+    "webassembly"
+  ]
+}
