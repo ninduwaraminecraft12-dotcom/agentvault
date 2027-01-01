@@ -4,6 +4,8 @@ description = "Zero-dependency cross-agent shared memory, BM25 token-budgeted re
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+keywords.workspace = true
+categories.workspace = true
 authors.workspace = true
 repository.workspace = true
 

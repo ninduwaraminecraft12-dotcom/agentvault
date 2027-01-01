@@ -10,8 +10,11 @@ members = [
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
-authors = ["AgentVault Contributors"]
-repository = "https://github.com/agentvault-dev/agentvault"
+authors = ["Nemitha Ninduwara"]
+description = "Cross-agent shared memory, decision ledger, BM25 recall, and instruction sync hub for AI coding agents"
+repository = "https://github.com/ninduwaraminecraft12-dotcom/agentvault"
+keywords = ["ai-agents","mcp","memory","claude-code","wasm"]
+categories = ["command-line-utilities","development-tools"]
 
 [profile.release]
 opt-level = 3

@@ -1,5 +1,7 @@
 # AgentVault
 
+[![CI](https://github.com/ninduwaraminecraft12-dotcom/agentvault/actions/workflows/ci.yml/badge.svg)](https://github.com/ninduwaraminecraft12-dotcom/agentvault/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) ![Zero Dependencies](https://img.shields.io/badge/dependencies-zero%20(std%20only)-brightgreen.svg)
+
 > **Git-friendly Cross-Agent Shared Memory, Token-Budgeted BM25 Recall, Universal Instruction Sync (`AGENTS.md` / `CLAUDE.md` / `.cursorrules`), and Model Context Protocol (MCP) Handoff Server.**
 >
 > Built in **100% pure Rust (`std` only — zero external crates)** and compiled to both a native CLI binary and a **zero-import WebAssembly core** (`wasm/agentvault.wasm`, **0 npm dependencies**).

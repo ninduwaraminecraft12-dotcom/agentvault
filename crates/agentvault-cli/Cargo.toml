@@ -4,6 +4,8 @@ description = "Native CLI, HTTP dashboard server, and stdio MCP server for Agent
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+keywords.workspace = true
+categories.workspace = true
 authors.workspace = true
 repository.workspace = true
 
